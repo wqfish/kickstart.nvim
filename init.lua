@@ -99,7 +99,7 @@ do
   vim.g.maplocalleader = ' '
 
   -- Set to true if you have a Nerd Font installed and selected in the terminal
-  vim.g.have_nerd_font = false
+  vim.g.have_nerd_font = true
 
   -- [[ Setting options ]]
   --  See `:help vim.o`
@@ -113,7 +113,7 @@ do
   -- vim.o.relativenumber = true
 
   -- Enable mouse mode, can be useful for resizing splits for example!
-  vim.o.mouse = 'a'
+  vim.o.mouse = ''
 
   -- Don't show the mode, since it's already in the status line
   vim.o.showmode = false
@@ -122,17 +122,17 @@ do
   --  Schedule the setting after `UiEnter` because it can increase startup-time.
   --  Remove this option if you want your OS clipboard to remain independent.
   --  See `:help 'clipboard'`
-  vim.schedule(function() vim.o.clipboard = 'unnamedplus' end)
+  -- vim.schedule(function() vim.o.clipboard = 'unnamedplus' end)
 
   -- Enable break indent
   vim.o.breakindent = true
 
-  -- Enable undo/redo changes even after closing and reopening a file
-  vim.o.undofile = true
+  -- Do not save undo history
+  vim.o.undofile = false
 
-  -- Case-insensitive searching UNLESS \C or one or more capital letters in the search term
-  vim.o.ignorecase = true
-  vim.o.smartcase = true
+  -- Case-sensitive searching
+  vim.o.ignorecase = false
+  vim.o.smartcase = false
 
   -- Keep signcolumn on by default
   vim.o.signcolumn = 'yes'
@@ -144,8 +144,8 @@ do
   vim.o.timeoutlen = 300
 
   -- Configure how new splits should be opened
-  vim.o.splitright = true
-  vim.o.splitbelow = true
+  vim.o.splitright = false
+  vim.o.splitbelow = false
 
   -- Sets how neovim will display certain whitespace characters in the editor.
   --  See `:help 'list'`
@@ -171,6 +171,9 @@ do
   -- instead raise a dialog asking if you wish to save the current file(s)
   -- See `:help 'confirm'`
   vim.o.confirm = true
+
+  -- No wrap.
+  vim.o.wrap = false
 end
 
 -- ============================================================
@@ -181,9 +184,15 @@ do
   -- [[ Basic Keymaps ]]
   --  See `:help vim.keymap.set()`
 
-  -- Clear highlights on search when pressing <Esc> in normal mode
+  -- Exit to normal mode.
+  vim.keymap.set('i', 'jk', '<Esc>')
+
+  -- Prevent `*` from going to the next match (by jumping back to the previous one).
+  vim.keymap.set('n', '*', '<cmd>keepjumps normal! *N<CR>')
+
+  -- Clear highlights on search when pressing `\` in normal mode
   --  See `:help hlsearch`
-  vim.keymap.set('n', '<Esc>', '<cmd>nohlsearch<CR>')
+  vim.keymap.set('n', '\\', '<cmd>nohlsearch<CR>')
 
   -- Diagnostic Config & Keymaps
   --  See `:help vim.diagnostic.Opts`
@@ -219,6 +228,25 @@ do
   -- or just use <C-\><C-n> to exit terminal mode
   vim.keymap.set('t', '<Esc><Esc>', '<C-\\><C-n>', { desc = 'Exit terminal mode' })
 
+  -- Disable <C-u> since I often hit it accidentally when using <C-y> for auto-completion.
+  vim.keymap.set('i', '<C-u>', '<Nop>')
+
+  local mux_with_g = function(key)
+    local gkey = 'g' .. key
+    return function()
+      -- This means if a count is prefixed, for example `10j`, it still acts like the original, instead of 10gj.
+      if vim.v.count == 0 and vim.o.wrap then
+        return gkey
+      else
+        return key
+      end
+    end
+  end
+  vim.keymap.set('n', 'j', mux_with_g 'j', { expr = true })
+  vim.keymap.set('n', 'k', mux_with_g 'k', { expr = true })
+  vim.keymap.set('n', '^', mux_with_g '^', { expr = true })
+  vim.keymap.set('n', '$', mux_with_g '$', { expr = true })
+
   -- TIP: Disable arrow keys in normal mode
   -- vim.keymap.set('n', '<left>', '<cmd>echo "Use h to move!!"<CR>')
   -- vim.keymap.set('n', '<right>', '<cmd>echo "Use l to move!!"<CR>')
@@ -229,10 +257,10 @@ do
   --  Use CTRL+<hjkl> to switch between windows
   --
   --  See `:help wincmd` for a list of all window commands
-  vim.keymap.set('n', '<C-h>', '<C-w><C-h>', { desc = 'Move focus to the left window' })
-  vim.keymap.set('n', '<C-l>', '<C-w><C-l>', { desc = 'Move focus to the right window' })
-  vim.keymap.set('n', '<C-j>', '<C-w><C-j>', { desc = 'Move focus to the lower window' })
-  vim.keymap.set('n', '<C-k>', '<C-w><C-k>', { desc = 'Move focus to the upper window' })
+  -- vim.keymap.set('n', '<C-h>', '<C-w><C-h>', { desc = 'Move focus to the left window' })
+  -- vim.keymap.set('n', '<C-l>', '<C-w><C-l>', { desc = 'Move focus to the right window' })
+  -- vim.keymap.set('n', '<C-j>', '<C-w><C-j>', { desc = 'Move focus to the lower window' })
+  -- vim.keymap.set('n', '<C-k>', '<C-w><C-k>', { desc = 'Move focus to the upper window' })
 
   -- NOTE: Some terminals have colliding keymaps or are not able to send distinct keycodes
   -- vim.keymap.set("n", "<C-S-h>", "<C-w>H", { desc = "Move window to the left" })
@@ -346,6 +374,9 @@ do
   vim.pack.add { gh 'NMAC427/guess-indent.nvim' }
   require('guess-indent').setup {}
 
+  -- Reopens files at your last edit position
+  vim.pack.add { gh 'farmergreg/vim-lastplace' }
+
   -- Here is a more advanced configuration example that passes options to `gitsigns.nvim`
   --
   -- See `:help gitsigns` to understand what each configuration key does.
@@ -406,7 +437,7 @@ do
   vim.pack.add { gh 'folke/which-key.nvim' }
   require('which-key').setup {
     -- Delay between pressing a key and opening which-key (milliseconds)
-    delay = 0,
+    delay = 500,
     icons = { mappings = vim.g.have_nerd_font },
     -- Document existing key chains
     spec = {
@@ -552,9 +583,27 @@ do
 
   -- See `:help telescope.builtin`
   local builtin = require 'telescope.builtin'
+
+  local function project_root()
+    -- Prefer LSP root if available
+    local clients = vim.lsp.get_clients { bufnr = 0 }
+    for _, c in ipairs(clients) do
+      if c.root_dir then return c.root_dir end
+    end
+    -- Fallback: nearest `.git` / `.sl` above the current file.
+    return vim.fs.root(0, { { '.git', '.sl' } }) or vim.uv.cwd()
+  end
+
+  local function project_find_files()
+    builtin.find_files {
+      cwd = project_root(),
+      find_command = { 'rg', '--files', '--hidden', '--follow', '--no-require-git', '-g', '!.git', '-g', '!.sl', '-g', '!target' },
+    }
+  end
+
   vim.keymap.set('n', '<leader>sh', builtin.help_tags, { desc = '[S]earch [H]elp' })
   vim.keymap.set('n', '<leader>sk', builtin.keymaps, { desc = '[S]earch [K]eymaps' })
-  vim.keymap.set('n', '<leader>sf', builtin.find_files, { desc = '[S]earch [F]iles' })
+  vim.keymap.set('n', '<leader>sf', project_find_files, { desc = '[S]earch [F]iles' })
   vim.keymap.set('n', '<leader>ss', builtin.builtin, { desc = '[S]earch [S]elect Telescope' })
   vim.keymap.set({ 'n', 'v' }, '<leader>sw', builtin.grep_string, { desc = '[S]earch current [W]ord' })
   vim.keymap.set('n', '<leader>sg', builtin.live_grep, { desc = '[S]earch by [G]rep' })
@@ -812,6 +861,24 @@ do
     vim.lsp.config(name, server)
     vim.lsp.enable(name)
   end
+
+  -- Rust (rustaceanvim configures rust-analyzer by itself and is already lazy)
+  vim.g.rustaceanvim = {
+    server = {
+      on_attach = function(_, bufnr)
+        -- Whole file in normal mode, selection in visual mode.
+        vim.keymap.set({ 'n', 'x' }, '<C-k>', vim.lsp.buf.format, { buf = bufnr, desc = 'Format with rustfmt' })
+      end,
+      default_settings = {
+        ['rust-analyzer'] = {
+          check = { command = 'check' },
+          -- Nightly is also required for range formatting.
+          rustfmt = { extraArgs = { '+nightly' }, rangeFormatting = { enable = true } },
+        },
+      },
+    },
+  }
+  vim.pack.add { { src = gh 'mrcjkb/rustaceanvim', version = vim.version.range '^9' } }
 end
 
 -- ============================================================
